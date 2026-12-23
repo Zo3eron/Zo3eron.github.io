@@ -7,16 +7,20 @@
 <style>
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
        background:linear-gradient(160deg,#2b2350,#a04a7c);font-family:sans-serif;
-       color:#fff;text-align:center;overflow:hidden}
+       color:#fff;text-align:center;overflow:hidden;user-select:none;touch-action:manipulation}
   .box{padding:24px}
   #gift{font-size:110px;background:none;border:0;cursor:pointer;animation:jump 1.2s infinite}
   #msg{display:none;animation:show 1s}
   .big{font-size:70px}
   p{font-size:20px;line-height:1.6;max-width:360px;margin:12px auto}
-  .fall{position:fixed;top:-40px;pointer-events:none;animation:fall linear forwards}
+  #timer{font-size:24px;font-weight:bold}
+  .fall,.bloom{position:fixed;pointer-events:none}
+  .fall{top:-40px;animation:fall linear forwards}
+  .bloom{font-size:40px;animation:bloom 1.5s forwards}
   @keyframes jump{50%{transform:translateY(-15px)}}
   @keyframes show{from{opacity:0;transform:scale(.7)}}
   @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+  @keyframes bloom{from{transform:scale(0)}50%{transform:scale(1.4)}to{opacity:0}}
 </style>
 </head>
 <body>
@@ -30,26 +34,53 @@
     <h1>Настя, с наступающим!</h1>
     <p>Пусть в новом году будет много тепла, цветов и поводов улыбаться.
        А котики пусть всегда поднимают тебе настроение 🐾</p>
+    <p>До Нового года:</p>
+    <div id="timer"></div>
+    <p>Нажми куда-нибудь 🌷</p>
   </div>
 </div>
+<audio id="music" src="music.mp3" loop></audio>
 <script>
-  let items = ['❄️'];
-  function drop(){
+  const $ = id => document.getElementById(id);
+  const pick = list => list[Math.floor(Math.random()*list.length)];
+
+  function add(cls, text, x, y, life){
     const e = document.createElement('div');
-    e.className = 'fall';
-    e.textContent = items[Math.floor(Math.random()*items.length)];
-    e.style.left = Math.random()*100 + 'vw';
-    e.style.fontSize = 14 + Math.random()*22 + 'px';
-    e.style.animationDuration = 4 + Math.random()*4 + 's';
+    e.className = cls;
+    e.textContent = text;
+    e.style.left = x;
+    if (y) e.style.top = y;
+    if (cls === 'fall') e.style.animationDuration = 4 + Math.random()*4 + 's';
     document.body.appendChild(e);
-    setTimeout(() => e.remove(), 8000);
+    setTimeout(() => e.remove(), life);
   }
-  setInterval(drop, 250);
-  document.getElementById('gift').onclick = () => {
-    document.getElementById('start').style.display = 'none';
-    document.getElementById('msg').style.display = 'block';
-    items = ['🌸','🌷','🌹','🐱','❄️'];
+
+  // qor
+  setInterval(() => add('fall','❄️', Math.random()*100+'vw', null, 8000), 300);
+
+  // sovg'a va musiqa
+  $('gift').onclick = () => {
+    $('start').style.display = 'none';
+    $('msg').style.display = 'block';
+    $('music').play().catch(() => {});
   };
+
+  // bosgan joyda gul
+  document.addEventListener('pointerdown', ev => {
+    add('bloom', pick(['🌸','🌷','🌹','🌻','🌺']),
+        ev.clientX-20+'px', ev.clientY-20+'px', 1500);
+  });
+
+  // sanoq
+  const newYear = new Date(2027, 0, 1);
+  function tick(){
+    let s = Math.floor((newYear - new Date())/1000);
+    if (s <= 0){ $('timer').textContent = 'С Новым годом! 🎉'; return; }
+    $('timer').textContent = Math.floor(s/86400)+' дн '+Math.floor(s/3600)%24+' ч '
+      +Math.floor(s/60)%60+' мин '+s%60+' сек';
+  }
+  tick();
+  setInterval(tick, 1000);
 </script>
 </body>
 </html>
