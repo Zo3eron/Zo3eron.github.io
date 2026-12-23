@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Kosmik mushuk 🚀🐱</title>
+<title>Космический котик 🚀🐱</title>
 <style>
   body{margin:0;overflow:hidden;background:#0d0b24;color:#fff;font-family:sans-serif;user-select:none}
   canvas{display:block;touch-action:none}
@@ -18,17 +18,17 @@
 <body>
 <canvas id="c"></canvas>
 <div id="menu">
-  <h1 id="title">🚀 Kosmik mushuk</h1>
-  <p id="info">🐟 baliq yig' (ketma-ket = combo) · 💣 dan qoch<br>
-  ⭐ bonus · 🛡️ qalqon · 🧲 magnit · ⏳ sekinlatish · ❤️ jon<br>
-  Har 3-bosqichda 🐶 BOSS keladi!</p>
+  <h1 id="title">🚀 Космический котик</h1>
+  <p id="info">🐟 лови рыбку (подряд = комбо) · 💣 избегай<br>
+  ⭐ бонус · 🛡️ щит · 🧲 магнит · ⏳ замедление · ❤️ жизнь<br>
+  На каждом 3-м уровне приходит 🐶 БОСС!</p>
   <ol id="top"></ol>
-  <input id="name" placeholder="Ismingiz" maxlength="12">
-  <button id="start">Boshlash</button>
+  <input id="name" placeholder="Твоё имя" maxlength="12">
+  <button id="start">Играть</button>
 </div>
 <script>
 const $ = id => document.getElementById(id);
-// Firebase'dagi Realtime Database manzilingizni shu qo'shtirnoq ichiga yozing
+// Firebase Realtime Database
 const DB_URL = 'https://mushuk-game-default-rtdb.europe-west1.firebasedatabase.app';
 const cv = $('c'), x = cv.getContext('2d');
 let W, H;
@@ -78,7 +78,7 @@ rating('', 0);
 
 function start(){
   g = {px:W/2, cx:W/2, score:0, lives:3, level:1, t:0, spawn:0, combo:0, best:0,
-       shield:0, magnet:0, slow:0, hurt:0, items:[], shots:[], shot:0, boss:null, kills:0, msg:'1-bosqich', msgT:1.5};
+       shield:0, magnet:0, slow:0, hurt:0, items:[], shots:[], shot:0, boss:null, kills:0, msg:'Уровень 1', msgT:1.5};
   $('menu').style.display = 'none';
 }
 $('start').onclick = start;
@@ -120,8 +120,8 @@ function nextLevel(){
   if (g.level % 3 === 0){
     const hp = 20 + g.level*5;
     g.boss = {x:W/2, dir:1, hp, max:hp, cool:1};
-    g.msg = '🐶 BOSS!';
-  } else g.msg = g.level+'-bosqich';
+    g.msg = '🐶 БОСС!';
+  } else g.msg = 'Уровень '+g.level;
   g.msgT = 1.5;
 }
 
@@ -205,17 +205,17 @@ function draw(dt){
 
 function end(){
   const s = g.score;
-  const rank = s >= 5000 ? '👑 Koinot hukmdori' : s >= 2500 ? '🚀 Kosmonavt' : s >= 1000 ? '😼 Ovchi'
-             : s >= 400 ? '🐾 Shogird' : '🥔 Kosmik kartoshka';
+  const rank = s >= 5000 ? '👑 Повелитель космоса' : s >= 2500 ? '🚀 Космонавт' : s >= 1000 ? '😼 Охотник'
+             : s >= 400 ? '🐾 Ученик' : '🥔 Космическая картошка';
   let record = 0;
   try { record = +localStorage.getItem('catRecord') || 0; localStorage.setItem('catRecord', Math.max(record, s)); } catch(e){}
-  $('title').textContent = ($('name').value || 'Anonim')+': '+s+' ochko';
-  $('info').textContent = rank+' | Bosqich: '+g.level+' | Boss: '+g.kills+' | Combo: '+g.best
-    +' | Rekord: '+Math.max(record, s)+'. Screenshot tashla, kim o‘zadi?';
-  $('start').textContent = 'Yana o‘ynash';
+  $('title').textContent = ($('name').value || 'Аноним')+': '+s+' очков';
+  $('info').textContent = rank+' | Уровень: '+g.level+' | Боссы: '+g.kills+' | Комбо: '+g.best
+    +' | Рекорд: '+Math.max(record, s)+'. Кидай скрин в группу, кто побьёт?';
+  $('start').textContent = 'Ещё раз';
   $('menu').style.display = 'flex';
   g = null;
-  rating($('name').value || 'Anonim', s);
+  rating($('name').value || 'Аноним', s);
 }
 
 function loop(now){
