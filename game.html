@@ -77,6 +77,13 @@ async function rating(name, score){
 rating('', 0);
 
 function start(){
+  if (!$('name').value.replace(/[.#$\[\]\/]/g, '').trim()){
+    $('name').placeholder = 'Сначала введи имя!';
+    $('name').style.outline = '3px solid #ff5f5f';
+    $('name').focus();
+    return;
+  }
+  $('name').style.outline = '';
   g = {px:W/2, cx:W/2, score:0, lives:3, level:1, t:0, spawn:0, combo:0, best:0,
        shield:0, magnet:0, slow:0, hurt:0, items:[], shots:[], shot:0, boss:null, kills:0, msg:'Уровень 1', msgT:1.5};
   $('menu').style.display = 'none';
