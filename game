@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kosmik mushuk 🚀🐱</title>
+<style>
+  body{margin:0;overflow:hidden;background:#0d0b24;color:#fff;font-family:sans-serif;user-select:none}
+  canvas{display:block;touch-action:none}
+  #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        text-align:center;padding:20px;background:rgba(13,11,36,.9)}
+  input,button{font-size:20px;padding:12px 20px;border-radius:12px;border:0;margin:8px}
+  button{background:#ff5fa2;color:#fff;font-weight:bold}
+  p{line-height:1.7;margin:8px}
+  #top{text-align:left;font-size:17px;line-height:1.6;margin:4px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="menu">
+  <h1 id="title">🚀 Kosmik mushuk</h1>
+  <p id="info">🐟 baliq yig' (ketma-ket = combo) · 💣 dan qoch<br>
+  ⭐ bonus · 🛡️ qalqon · 🧲 magnit · ⏳ sekinlatish · ❤️ jon<br>
+  Har 3-bosqichda 🐶 BOSS keladi!</p>
+  <ol id="top"></ol>
+  <input id="name" placeholder="Ismingiz" maxlength="12">
+  <button id="start">Boshlash</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+// Firebase'dagi Realtime Database manzilingizni shu qo'shtirnoq ichiga yozing
+const DB_URL = 'https://mushuk-game-default-rtdb.europe-west1.firebasedatabase.app';
+const cv = $('c'), x = cv.getContext('2d');
+let W, H;
+function resize(){
+  const d = devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  cv.width = W*d; cv.height = H*d;
+  cv.style.width = W+'px'; cv.style.height = H+'px';
+  x.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize', resize); resize();
+
+let g = null, last = 0;
+const keys = {};
+addEventListener('keydown', e => keys[e.key] = true);
+addEventListener('keyup', e => keys[e.key] = false);
+const steer = e => { if (g) g.px = e.clientX; };
+cv.addEventListener('pointerdown', steer);
+cv.addEventListener('pointermove', steer);
+
+const stars = Array.from({length:70}, () => ({x:Math.random(), y:Math.random(), s:Math.random()*2+.5}));
+
+function txt(t, px, py, size, color){
+  x.font = size+'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = color || '#fff'; x.fillText(t, px, py);
+}
+
+async function rating(name, score){
+  if (!DB_URL) return;
+  const base = DB_URL.replace(/\/+$/, '');
+  try {
+    const key = name.replace(/[.#$\[\]\/]/g, '').trim();
+    if (key && score > 0)
+      await fetch(base+'/scores/'+encodeURIComponent(key)+'.json', {method:'PUT', body:JSON.stringify(score)});
+    const r = await fetch(base+'/scores.json');
+    if (!r.ok) return;
+    const list = Object.entries(await r.json() || {}).sort((a,b) => b[1]-a[1]).slice(0,10);
+    $('top').textContent = '';
+    for (const [n, v] of list){
+      const li = document.createElement('li');
+      li.textContent = n+' — '+v;
+      $('top').appendChild(li);
+    }
+  } catch(e){}
+}
+rating('', 0);
+
+function start(){
+  g = {px:W/2, cx:W/2, score:0, lives:3, level:1, t:0, spawn:0, combo:0, best:0,
+       shield:0, magnet:0, slow:0, hurt:0, items:[], shots:[], shot:0, boss:null, kills:0, msg:'1-bosqich', msgT:1.5};
+  $('menu').style.display = 'none';
+}
+$('start').onclick = start;
+
+function add(type, px, py, vy, vx){ g.items.push({type, x:px, y:py, vy, vx:vx||0}); }
+
+function spawnItem(){
+  const r = Math.random(), lv = g.level;
+  const bomb = Math.min(.22 + lv*.03, .45);
+  let type = '🐟';
+  if (r < bomb) type = '💣';
+  else if (r < bomb+.05) type = '⭐';
+  else if (r < bomb+.07) type = '🛡️';
+  else if (r < bomb+.09) type = '🧲';
+  else if (r < bomb+.11) type = '⏳';
+  else if (r < bomb+.125) type = '❤️';
+  add(type, 25 + Math.random()*(W-50), -30, 160 + lv*22 + Math.random()*80);
+}
+
+function hit(){
+  if (g.hurt > 0) return;
+  if (g.shield > 0){ g.shield = 0; g.hurt = .8; return; }
+  g.lives--; g.combo = 0; g.hurt = 1.2;
+  if (navigator.vibrate) navigator.vibrate(150);
+}
+
+function take(type){
+  if (type === '🐟'){ g.combo++; g.best = Math.max(g.best, g.combo); g.score += 10*Math.min(1+Math.floor(g.combo/5), 5); }
+  else if (type === '⭐') g.score += 100;
+  else if (type === '🛡️') g.shield = 8;
+  else if (type === '🧲') g.magnet = 7;
+  else if (type === '⏳') g.slow = 5;
+  else if (type === '❤️') g.lives = Math.min(g.lives+1, 5);
+  else hit();
+}
+
+function nextLevel(){
+  g.level++; g.t = 0;
+  if (g.level % 3 === 0){
+    const hp = 20 + g.level*5;
+    g.boss = {x:W/2, dir:1, hp, max:hp, cool:1};
+    g.msg = '🐶 BOSS!';
+  } else g.msg = g.level+'-bosqich';
+  g.msgT = 1.5;
+}
+
+function update(dt){
+  const cy = H-70;
+  if (keys.ArrowLeft) g.px -= 600*dt;
+  if (keys.ArrowRight) g.px += 600*dt;
+  g.px = Math.max(30, Math.min(W-30, g.px));
+  g.cx += (g.px - g.cx) * Math.min(1, dt*14);
+  for (const k of ['shield','magnet','slow','hurt','msgT']) g[k] = Math.max(0, g[k]-dt);
+  const sp = g.slow > 0 ? .5 : 1;
+
+  if (!g.boss){
+    g.t += dt;
+    if (g.t > 15) nextLevel();
+  }
+  g.spawn -= dt*sp;
+  if (g.spawn <= 0){
+    spawnItem();
+    g.spawn = g.boss ? .9 : Math.max(.25, .7 - g.level*.04);
+  }
+
+  const b = g.boss;
+  if (b){
+    b.x += b.dir*(110 + g.level*10)*dt*sp;
+    if (b.x < 50){ b.dir = 1; b.x = 50; }
+    if (b.x > W-50){ b.dir = -1; b.x = W-50; }
+    b.cool -= dt*sp;
+    if (b.cool <= 0){
+      add('🦴', b.x, 130, 230 + g.level*12, (g.cx-b.x)*.4);
+      b.cool = Math.max(.4, 1.1 - g.level*.06);
+    }
+    g.shot -= dt;
+    if (g.shot <= 0){ g.shots.push({x:g.cx, y:cy-30}); g.shot = .28; }
+  }
+
+  for (const s of g.shots){
+    s.y -= 520*dt;
+    if (g.boss && Math.abs(s.x-g.boss.x) < 45 && s.y < 130){
+      s.dead = true;
+      if (--g.boss.hp <= 0){
+        g.score += 300 + g.level*50; g.kills++; g.boss = null;
+        nextLevel();
+      }
+    }
+  }
+  g.shots = g.shots.filter(s => !s.dead && s.y > 0);
+
+  for (const it of g.items){
+    it.y += it.vy*dt*sp; it.x += it.vx*dt*sp;
+    if (g.magnet > 0 && (it.type === '🐟' || it.type === '⭐')){
+      it.x += (g.cx-it.x)*dt*4; it.y += (cy-it.y)*dt*1.5;
+    }
+    if (Math.hypot(it.x-g.cx, it.y-cy) < 40){ it.dead = true; take(it.type); }
+    else if (it.y > H+30){ it.dead = true; if (it.type === '🐟') g.combo = 0; }
+  }
+  g.items = g.items.filter(it => !it.dead);
+  if (g.lives <= 0) end();
+}
+
+function draw(dt){
+  x.fillStyle = '#0d0b24'; x.fillRect(0,0,W,H);
+  x.fillStyle = '#8c88c4';
+  for (const s of stars){ s.y = (s.y + dt*s.s*.04) % 1; x.fillRect(s.x*W, s.y*H, s.s, s.s); }
+  if (!g) return;
+  const cy = H-70;
+  for (const it of g.items) txt(it.type, it.x, it.y, 34);
+  for (const s of g.shots) txt('🐾', s.x, s.y, 18);
+  if (g.boss){
+    txt('🐶', g.boss.x, 100, 72);
+    x.fillStyle = '#444'; x.fillRect(W*.2, 46, W*.6, 10);
+    x.fillStyle = '#ff5f5f'; x.fillRect(W*.2, 46, W*.6*g.boss.hp/g.boss.max, 10);
+  }
+  if (g.shield > 0){ x.strokeStyle = '#6fd3ff'; x.lineWidth = 3; x.beginPath(); x.arc(g.cx, cy, 40, 0, 7); x.stroke(); }
+  if (!(g.hurt > 0 && Math.floor(g.hurt*10)%2)) txt('🐱', g.cx, cy, 52);
+  x.font = '18px sans-serif'; x.fillStyle = '#fff'; x.textBaseline = 'middle';
+  x.textAlign = 'left';  x.fillText('⭐ '+g.score+(g.combo>=5 ? '  x'+Math.min(1+Math.floor(g.combo/5),5) : ''), 12, 22);
+  x.textAlign = 'right'; x.fillText('❤️'.repeat(Math.max(0,g.lives)), W-12, 22);
+  if (g.msgT > 0) txt(g.msg, W/2, H/2, 40, '#ffd35f');
+}
+
+function end(){
+  const s = g.score;
+  const rank = s >= 5000 ? '👑 Koinot hukmdori' : s >= 2500 ? '🚀 Kosmonavt' : s >= 1000 ? '😼 Ovchi'
+             : s >= 400 ? '🐾 Shogird' : '🥔 Kosmik kartoshka';
+  let record = 0;
+  try { record = +localStorage.getItem('catRecord') || 0; localStorage.setItem('catRecord', Math.max(record, s)); } catch(e){}
+  $('title').textContent = ($('name').value || 'Anonim')+': '+s+' ochko';
+  $('info').textContent = rank+' | Bosqich: '+g.level+' | Boss: '+g.kills+' | Combo: '+g.best
+    +' | Rekord: '+Math.max(record, s)+'. Screenshot tashla, kim o‘zadi?';
+  $('start').textContent = 'Yana o‘ynash';
+  $('menu').style.display = 'flex';
+  g = null;
+  rating($('name').value || 'Anonim', s);
+}
+
+function loop(now){
+  const dt = Math.min((now-last)/1000, .05) || 0;
+  last = now;
+  if (g) update(dt);
+  draw(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
