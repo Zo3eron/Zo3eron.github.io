@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Для тебя 💌</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+       padding:20px;background:linear-gradient(160deg,#ffc2dd,#ff9ec4);font-family:'Trebuchet MS',sans-serif;
+       color:#4a1f35;text-align:center;overflow:hidden}
+  #bar{width:220px;height:8px;background:#fff8;border-radius:9px;margin-bottom:24px;position:relative}
+  #fill{height:100%;width:0;background:#e8336d;border-radius:9px;transition:.4s}
+  #heart{position:absolute;top:-11px;left:0;margin-left:-12px;font-size:24px;transition:.4s}
+  .step{display:none;width:100%;max-width:360px;background:#fff;border-radius:32px;padding:28px 20px;
+        box-shadow:0 12px 40px #a0245555;animation:in .45s}
+  .step.on{display:block}
+  @keyframes in{from{opacity:0;transform:translateY(30px) scale(.95)}}
+  .pic{font-size:64px;margin-bottom:6px;animation:bob 1.6s infinite}
+  @keyframes bob{50%{transform:translateY(-8px)}}
+  h2{margin:8px 0}
+  button:disabled{background:#b9b6bd;cursor:default}
+  button{font:inherit;font-size:18px;border:0;border-radius:40px;padding:14px 34px;cursor:pointer;margin:8px;
+         background:#e8336d;color:#fff;font-weight:bold;touch-action:manipulation}
+  #no{background:#eae4ee;color:#555;transition:left .18s,top .18s}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .grid button{margin:0;padding:16px 4px;background:#fff;color:#4a1f35;border:2px solid #ffd3e5;border-radius:18px}
+  .grid button span{display:block;font-size:34px}
+  label{display:block;text-align:left;margin:10px 4px 4px}
+  input{width:100%;font:inherit;font-size:18px;padding:10px;border:2px solid #ffd3e5;border-radius:14px}
+  #cover{position:fixed;inset:0;touch-action:none;cursor:grab;z-index:10;transition:opacity .8s}
+</style>
+</head>
+<body>
+<div id="bar"><div id="fill"></div><div id="heart">❤️</div></div>
+ 
+<div class="step on">
+  <div class="pic">🐱💗🐱</div>
+  <h2>Ты пойдёшь со мной на свидание?</h2>
+  <button id="yes">Да</button><button id="no">Нет</button>
+</div>
+ 
+<div class="step">
+  <div class="pic">🥹</div>
+  <h2>Ты действительно согласилась?</h2>
+  <p>Я очень этому рад!</p>
+  <button class="next">Конечно 💕</button>
+</div>
+ 
+<div class="step">
+  <div class="pic">⏰</div>
+  <h2>Будь готова к этому времени</h2>
+  <label for="day">Дата</label><input type="date" id="day">
+  <label for="time">Время</label><input type="time" id="time" value="18:00" min="18:00">
+  <p><button id="when">Дальше ❤️</button></p>
+</div>
+ 
+<div class="step">
+  <h2>Что ты хочешь?</h2>
+  <div class="grid" data-key="food">
+    <button><span>🍕</span>Пицца</button><button><span>🍣</span>Суши</button>
+    <button><span>🍔</span>Бургер</button><button><span>🍝</span>Паста</button>
+    <button><span>☕</span>Кофе</button><button><span>🍰</span>Сладкое</button>
+  </div>
+</div>
+ 
+<div class="step">
+  <h2>Чем займёмся?</h2>
+  <div class="grid" data-key="fun">
+    <button><span>🎳</span>Боулинг</button><button><span>🎤</span>Караоке</button>
+    <button><span>🎬</span>Кинотеатр</button><button><span>🏠</span>Домашнее кино</button>
+    <button><span>🎠</span>Карусель</button><button><span>⛸️</span>Каток</button>
+  </div>
+</div>
+ 
+<div class="step">
+  <div class="pic">💐</div>
+  <h2>Спасибо, что согласилась!</h2>
+  <p id="sum"></p>
+  <button id="send">Отправить 💌</button>
+</div>
+ 
+<canvas id="cover"></canvas>
+ 
+<script>
+const $ = id => document.getElementById(id);
+const steps = document.querySelectorAll('.step');
+const answer = {};
+let n = 0;
+ 
+function next(){
+  steps[n].classList.remove('on');
+  steps[++n].classList.add('on');
+  const p = n/(steps.length-1)*100+'%';
+  $('fill').style.width = p;
+  $('heart').style.left = p;
+}
+$('yes').onclick = next;
+document.querySelector('.next').onclick = next;
+ 
+// "Нет" убегает
+function run(e){
+  e.preventDefault();
+  const b = $('no'), w = b.offsetWidth, h = b.offsetHeight;
+  if (b.parentNode !== document.body) document.body.appendChild(b);
+  b.style.position = 'fixed';
+  b.style.margin = '0';
+  b.style.zIndex = 5;
+  let x, y, i = 0;
+  do {
+    x = 10 + Math.random()*(innerWidth-w-20);
+    y = 10 + Math.random()*(innerHeight-h-20);
+  } while (Math.hypot(x+w/2-e.clientX, y+h/2-e.clientY) < 130 && ++i < 30);
+  b.style.left = x+'px';
+  b.style.top = y+'px';
+}
+for (const ev of ['pointerenter','pointerdown','click']) $('no').addEventListener(ev, run);
+$('no').tabIndex = -1;
+$('yes').addEventListener('click', () => $('no').style.display = 'none');
+ 
+$('day').min = $('day').value = '2026-12-29';
+$('when').onclick = () => {
+  if (!$('day').value || $('day').value < '2026-12-29'){ alert('Выбери дату с 29.12.2026 💕'); return; }
+  if (!$('time').value || $('time').value < '18:00'){ alert('Выбери время с 18:00 💕'); return; }
+  answer.date = $('day').value.split('-').reverse().join('.');
+  answer.time = $('time').value;
+  next();
+};
+ 
+for (const grid of document.querySelectorAll('.grid')){
+  for (const b of grid.children){
+    b.onclick = () => {
+      answer[grid.dataset.key] = b.firstChild.textContent+' '+b.lastChild.textContent.trim();
+      next();
+      if (answer.fun)
+        $('sum').textContent = 'Будь готова '+answer.date+' в '+answer.time+', я приеду за тобой. '
+          +answer.food+' и '+answer.fun.toLowerCase()+' ждут нас!';
+    };
+  }
+}
+ 
+const DB_URL = 'https://mushuk-game-default-rtdb.europe-west1.firebasedatabase.app';
+$('send').onclick = async () => {
+  const b = $('send');
+  b.disabled = true;
+  b.textContent = 'Отправляю...';
+  try {
+    const r = await fetch(DB_URL+'/dates.json', {method:'POST', body:JSON.stringify(answer)});
+    if (!r.ok) throw new Error(r.status);
+    b.textContent = 'Отправлено ✓';
+  } catch(e){
+    b.disabled = false;
+    b.textContent = 'Не получилось, нажми ещё раз';
+  }
+};
+ 
+// стираемый экран
+const c = $('cover'), g = c.getContext('2d');
+let down = false, last = null, moves = 0, done = false;
+function paint(){
+  c.width = innerWidth; c.height = innerHeight;
+  c.style.width = innerWidth+'px'; c.style.height = innerHeight+'px';
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#ff2f7e';
+  g.fillRect(0,0,c.width,c.height);
+  g.fillStyle = '#fff';
+  g.font = 'bold 30px Trebuchet MS, sans-serif';
+  g.textAlign = 'center';
+  g.fillText('Сотри меня ✨', c.width/2, c.height/2);
+}
+paint();
+let oldW = innerWidth;
+addEventListener('resize', () => { if (!done && innerWidth !== oldW){ oldW = innerWidth; paint(); } });
+ 
+function erase(e){
+  g.globalCompositeOperation = 'destination-out';
+  g.lineWidth = 80; g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(...(last || [e.clientX, e.clientY]));
+  g.lineTo(e.clientX+.1, e.clientY);
+  g.stroke();
+  last = [e.clientX, e.clientY];
+  if (++moves % 8 === 0) check();
+}
+function check(){
+  const data = g.getImageData(0,0,c.width,c.height).data;
+  let empty = 0, all = 0;
+  for (let i = 3; i < data.length; i += 4*50){ all++; if (!data[i]) empty++; }
+  if (!done && empty/all > .55){
+    done = true;
+    c.style.opacity = 0;
+    c.style.pointerEvents = 'none';
+    setTimeout(() => c.remove(), 800);
+  }
+}
+c.onpointerdown = e => { down = true; last = null; erase(e); };
+c.onpointermove = e => { if (down) erase(e); };
+c.onpointerup = c.onpointercancel = () => { down = false; check(); };
+</script>
+</body>
+</html>
